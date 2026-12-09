@@ -37,7 +37,7 @@ jobs:
         run: |
           mkdir -p js
           cat > js/firebase-config.js <<EOF
-          window.FIREBASE_CONFIG = {
+          window.BOL_BAM_FIREBASE_CONFIG = {
             apiKey: "$FIREBASE_API_KEY",
             authDomain: "$FIREBASE_AUTH_DOMAIN",
             databaseURL: "$FIREBASE_DATABASE_URL",
