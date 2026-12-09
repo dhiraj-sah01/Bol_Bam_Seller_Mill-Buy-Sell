@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#122a27" />
+    <title>Bol Bam Seller Mill — Buy & Sell</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <a href="index.html" class="home-brand">
+          <div class="brand">
+            <div class="brand-mark">🌾</div>
+            <div>
+              <div class="brand-name">Bol Bam Seller Mill - 303845562</div>
+              <div class="brand-sub">BUY · SELL · CALCULATE</div>
+            </div>
+          </div>
+        </a>
+        <div class="top-actions">
+          <div class="nav-totals" aria-label="Today's totals">
+            <span class="nav-buy">Buy <b id="navDailyBuy">••••</b></span>
+            <span class="nav-sell">Sell <b id="navDailySell">••••</b></span>
+            <button
+              class="nav-eye"
+              id="toggleTotals"
+              type="button"
+              aria-label="Show or hide totals"
+              title="Show / hide totals"
+            >
+              👁️
+            </button>
+          </div>
+          <button class="top-btn report-btn" id="printDayBtn" type="button">
+            🖨️ <span>Print report</span>
+          </button>
+          <div
+            class="cloud-status"
+            id="cloudStatus"
+            data-status="setup"
+            title="Cloud database connection status"
+            aria-live="polite"
+          >
+            <span class="cloud-status-dot"></span
+            ><span id="cloudStatusText">Firebase setup needed</span>
+          </div>
+          <button class="top-btn" id="homeBtn" type="button">
+            ⌂ <span>Home</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="home" class="home container">
+        <div class="eyebrow">Mill business made easier</div>
+        <h1 class="hero-title">
+          What would you like to <span>do today?</span>
+        </h1>
+        <p class="hero-copy">
+          Choose a side to get started. Keep product rates ready, calculate
+          every deal instantly, and spend less time typing.
+        </p>
+        <div class="choice-grid">
+          <button class="choice buy" type="button" data-open-mode="buy">
+            <div class="choice-icon">📥</div>
+            <div class="choice-title">Buy Products</div>
+            <div class="choice-desc">
+              Record incoming stock, enter bags and weight, and calculate the
+              total buying cost.
+            </div>
+            <div class="choice-arrow">↗</div>
+          </button>
+          <button class="choice sell" type="button" data-open-mode="sell">
+            <div class="choice-icon">🛒</div>
+            <div class="choice-title">Sell Products</div>
+            <div class="choice-desc">
+              Choose a product, enter the customer's weight, add worker charges,
+              and see the amount.
+            </div>
+            <div class="choice-arrow">↗</div>
+          </button>
+        </div>
+        <div class="home-totals">
+          <div class="home-total buy-total">
+            <small>Today spent · Buy</small
+            ><strong id="homeDailyBuy">••••</strong>
+          </div>
+          <div class="home-total sell-total">
+            <small>Today earned · Sell</small
+            ><strong id="homeDailySell">••••</strong>
+          </div>
+          <button class="btn btn-soft" id="homePrintDayBtn" type="button">
+            🖨️ Print report
+          </button>
+        </div>
+        <div class="home-foot">
+          <span class="dot"></span> Your product list, rates and bills sync with
+          your Firebase database when connected.
+        </div>
+      </main>
+
+      <main id="workspace" class="workspace container" hidden>
+        <div class="workspace-head">
+          <div>
+            <div class="workspace-kicker" id="workspaceKicker">
+              Product desk
+            </div>
+            <h1 class="workspace-title" id="workspaceTitle">Buy Products</h1>
+            <div class="mode-pill buy" id="modePill">📥 Buying rate list</div>
+          </div>
+          <div class="workspace-actions">
+            <button class="btn btn-soft" id="switchModeBtn" type="button">
+              ⇄ <span id="switchModeText">Go to Sell</span>
+            </button>
+            <button
+              class="btn btn-primary buy"
+              id="addProductBtn"
+              type="button"
+            >
+              ＋ Add product
+            </button>
+          </div>
+        </div>
+        <div class="main-grid" id="modeContent">
+          <section class="panel products-panel">
+            <div class="panel-head">
+              <div class="panel-title">
+                Your products
+                <span class="count" id="productCount">0 items</span>
+              </div>
+            </div>
+            <div class="search-wrap">
+              <span class="search-icon">⌕</span
+              ><input
+                class="search"
+                id="searchInput"
+                type="search"
+                placeholder="Search products..."
+                autocomplete="off"
+              />
+            </div>
+            <div class="product-grid" id="productGrid"></div>
+            <div class="empty" id="emptyState">
+              <div class="empty-icon">🌱</div>
+              <strong>No products added yet</strong>
+              <p>Add your first product to start calculating.</p>
+              <button
+                class="btn btn-primary buy"
+                id="emptyAddBtn"
+                type="button"
+              >
+                ＋ Add first product
+              </button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Add / edit product dialog -->
+    <div
+      class="overlay"
+      id="productOverlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="productDialogTitle"
+    >
+      <div class="dialog">
+        <div class="dialog-head">
+          <div>
+            <h2 class="dialog-title" id="productDialogTitle">Add a product</h2>
+            <div class="dialog-sub" id="productDialogSub">
+              Add the product name and your rate per kg.
+            </div>
+          </div>
+          <button
+            class="close-btn"
+            type="button"
+            data-close="productOverlay"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <form class="dialog-body" id="productForm">
+          <div class="form-row">
+            <label class="field-label" for="productName">Product name</label
+            ><input
+              class="field"
+              id="productName"
+              maxlength="45"
+              placeholder="e.g. Rice, Wheat, Maize"
+              required
+            />
+          </div>
+          <div class="form-grid">
+            <div class="form-row">
+              <label class="field-label" for="productRate"
+                >Rate per kg (Rs.)</label
+              ><input
+                class="field"
+                id="productRate"
+                type="number"
+                min="0"
+                step="any"
+                inputmode="decimal"
+                placeholder="0.00"
+                required
+              />
+            </div>
+            <div class="form-row" id="defaultBagRow">
+              <label class="field-label" for="defaultBagWeight"
+                >Default weight per bag (kg)</label
+              ><input
+                class="field"
+                id="defaultBagWeight"
+                type="number"
+                min="0.01"
+                step="any"
+                inputmode="decimal"
+                value="50"
+              />
+              <div class="field-hint">
+                You can change this in each calculation.
+              </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field-label">Choose an icon</div>
+            <div class="icon-picker" id="iconPicker"></div>
+          </div>
+          <div class="dialog-actions">
+            <button
+              class="btn btn-danger"
+              id="deleteProductBtn"
+              type="button"
+              hidden
+            >
+              Delete
+            </button>
+            <button
+              class="btn btn-soft"
+              type="button"
+              data-close="productOverlay"
+            >
+              Cancel
+            </button>
+            <button
+              class="btn btn-primary buy"
+              id="saveProductBtn"
+              type="submit"
+            >
+              Save product
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Live calculator dialog -->
+    <div
+      class="overlay"
+      id="calcOverlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="calcProductName"
+    >
+      <div class="dialog" id="calcDialog">
+        <div class="dialog-head">
+          <div>
+            <h2 class="dialog-title" id="calcProductName">Product</h2>
+            <div class="dialog-sub" id="calcDialogSub">Live calculation</div>
+          </div>
+          <button
+            class="close-btn"
+            type="button"
+            data-close="calcOverlay"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <div class="dialog-body" id="calcBody"></div>
+      </div>
+    </div>
+    <div
+      class="overlay"
+      id="reportOverlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reportTitle"
+    >
+      <div class="dialog">
+        <div class="dialog-head">
+          <div>
+            <h2 class="dialog-title" id="reportTitle">
+              Print transaction report
+            </h2>
+            <div class="dialog-sub">
+              Choose a date range for your buying and selling report.
+            </div>
+          </div>
+          <button
+            class="close-btn"
+            type="button"
+            data-close="reportOverlay"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <form class="dialog-body" id="reportForm">
+          <div class="form-grid">
+            <div class="form-row">
+              <label class="field-label" for="reportFrom">From date</label
+              ><input class="field" id="reportFrom" type="date" required />
+            </div>
+            <div class="form-row">
+              <label class="field-label" for="reportTo">To date</label
+              ><input class="field" id="reportTo" type="date" required />
+            </div>
+          </div>
+          <div class="dialog-actions">
+            <button
+              class="btn btn-soft"
+              type="button"
+              data-close="reportOverlay"
+            >
+              Cancel</button
+            ><button class="btn btn-primary" type="submit">
+              🖨️ Print report
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
