@@ -54,6 +54,13 @@ jobs:
         with:
           path: .
 
+      - name: Verify Pages artifact
+        run: |
+          echo "Website files:"
+          ls -la
+          echo "JavaScript files:"
+          ls -la js/
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
