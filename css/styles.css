@@ -1227,6 +1227,9 @@ button {
     font-size: 11px;
     /* display: none; */
   }
+   .top-btn1 {
+    display: none;
+  }
   .report-btn span {
     display: none;
   }
