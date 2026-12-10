@@ -298,8 +298,7 @@
   const money = (value) =>
     "Rs. " +
     (Number.isFinite(value) ? value : 0).toLocaleString("en-IN", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      maximumFractionDigits: 10,
     });
   const number = (value) => Number.parseFloat(value) || 0;
   const escapeHtml = (value) =>
