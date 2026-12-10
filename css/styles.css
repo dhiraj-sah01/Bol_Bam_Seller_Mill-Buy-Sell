@@ -34,6 +34,63 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+
+
+.login-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #101713;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 32px 24px;
+  text-align: center;
+  background: #1c2821;
+  color: white;
+  border-radius: 20px;
+}
+
+.login-logo {
+  font-size: 42px;
+}
+
+.login-card h1 {
+  font-size: 23px;
+  margin: 12px 0;
+}
+
+.login-card p {
+  color: #aab9ae;
+  font-size: 14px;
+}
+
+#googleLoginBtn {
+  width: 100%;
+  padding: 14px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: #222;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#loginMessage {
+  margin-top: 15px;
+}
+
+
+
 button,
 input {
   font: inherit;

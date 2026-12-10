@@ -2,12 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <meta name="theme-color" content="#122a27" />
     <title>Bol Bam Seller Mill — Buy & Sell</title>
     <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body>
+    <div id="loginScreen" class="login-screen">
+      <div class="login-card">
+        <div class="login-logo">🌾</div>
+        <h1>Bol Bam Seller Mill</h1>
+        <p>Sign in with an authorized Google account</p>
+
+        <button type="button" id="googleLoginBtn">Continue with Google</button>
+
+        <p id="loginMessage"></p>
+      </div>
+    </div>
+
     <div class="app">
       <header class="topbar">
         <a href="index.html" class="home-brand">
@@ -81,12 +96,18 @@
             <div class="choice-arrow">↗</div>
           </button>
         </div>
-        <div class="home-totals" >
-          <div class="home-total buy-total" onclick="state.homeTotalsVisible = !state.homeTotalsVisible">
+        <div class="home-totals">
+          <div
+            class="home-total buy-total"
+            onclick="state.homeTotalsVisible = !state.homeTotalsVisible"
+          >
             <small>Total Spent Till Date</small
             ><strong id="homeDailyBuy">••••</strong>
           </div>
-          <div class="home-total sell-total" onclick="state.homeTotalsVisible = !state.homeTotalsVisible">
+          <div
+            class="home-total sell-total"
+            onclick="state.homeTotalsVisible = !state.homeTotalsVisible"
+          >
             <small>Total Earned Till Date</small
             ><strong id="homeDailySell">••••</strong>
           </div>

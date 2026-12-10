@@ -49,6 +49,8 @@
     );
   }
 
+  const ALLOWED_EMAILS = ["owner@example.com", "worker@example.com"];
+
   async function connectFirebase() {
     const required = [
       "apiKey",
@@ -57,107 +59,167 @@
       "projectId",
       "appId",
     ];
+
     const missing = required.filter(
       (key) =>
         !FIREBASE_CONFIG[key] ||
         String(FIREBASE_CONFIG[key]).includes("PASTE_") ||
         String(FIREBASE_CONFIG[key]).includes("YOUR_"),
     );
+
     if (missing.length) {
       setCloudStatus("setup", "Firebase config incomplete");
-      console.info(
-        "Firebase setup: fill these fields in js/firebase-config.js:",
-        missing.join(", "),
-      );
+      console.info("Missing Firebase config:", missing.join(", "));
       return;
     }
+
     if (!window.firebase) {
       setCloudStatus("error", "Firebase SDK did not load");
       showToast("Could not load Firebase. Check your internet connection.");
       return;
     }
+
     try {
-      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      if (!firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_CONFIG);
+      }
+
       cloudDb = firebase.database();
-      setCloudStatus("connecting", "Connecting to Firebase…");
-      await firebase.auth().signInAnonymously();
-      cloudReady = true;
-      setCloudStatus("connected", "Firebase connected");
-      cloudDb.ref(FIREBASE_PATH).on(
-        "value",
-        (snapshot) => {
-          if (applyingCloud) return;
-          if (!snapshot.exists()) {
-            // The database is empty: seed it with this browser's local backup.
-            cloudSave();
-            return;
-          }
-          const remote = snapshot.val() || {};
 
-          applyingCloud = true;
+      const auth = firebase.auth();
+      const provider = new firebase.auth.GoogleAuthProvider();
+
+      const loginScreen = $("loginScreen");
+      const loginButton = $("googleLoginBtn");
+      const loginMessage = $("loginMessage");
+
+      let cloudListenerAttached = false;
+
+      setCloudStatus("connecting", "Waiting for Google sign-in");
+
+      // Google login button
+      if (loginButton && !loginButton.dataset.initialized) {
+        loginButton.dataset.initialized = "true";
+
+        loginButton.addEventListener("click", async () => {
           try {
-            state.data = {
-              buy: asArray(remote.buy),
-              sell: asArray(remote.sell),
-            };
+            loginMessage.textContent = "Opening Google sign-in...";
+            loginButton.disabled = true;
 
-            // Read the new date-wise structure.
-            // Fall back to the old array for existing data.
-            state.transactions = remote.transactionsByDate
-              ? flattenTransactionsByDate(remote.transactionsByDate)
-              : asArray(remote.transactions);
-            localStorage.setItem(
-              STORAGE_KEY,
-              JSON.stringify({
-                ...state.data,
-                transactions: state.transactions,
-              }),
-            );
-            if (!$("workspace").hidden) renderProducts();
-            renderDailyTotals();
-            setCloudStatus("connected", "Firebase synced");
+            await auth.signInWithPopup(provider);
+          } catch (error) {
+            console.error("Google login error:", error);
+            loginMessage.textContent =
+              error.message || "Google sign-in failed.";
           } finally {
-            applyingCloud = false;
+            loginButton.disabled = false;
           }
-          // Automatically migrate old transactions to the new structure.
-          if (!remote.transactionsByDate && remote.transactions) {
-            cloudSave();
+        });
+      }
+
+      // Check the signed-in Google account
+      auth.onAuthStateChanged(async (user) => {
+        cloudReady = false;
+
+        if (!user) {
+          if (loginScreen) loginScreen.style.display = "flex";
+          setCloudStatus("setup", "Please sign in with Google");
+          return;
+        }
+
+        const email = (user.email || "").toLowerCase();
+
+        if (
+          !user.emailVerified ||
+          !ALLOWED_EMAILS.map((e) => e.toLowerCase()).includes(email)
+        ) {
+          if (loginMessage) {
+            loginMessage.textContent =
+              "Access denied. This Google account is not authorized.";
           }
-        },
-        (error) => {
-          console.error("Firebase listener error:", error);
-          setCloudStatus("error", "Firebase read blocked");
-          showToast(
-            "Firebase could not read data. Check Realtime Database rules.",
-          );
-        },
-      );
+
+          await auth.signOut();
+          return;
+        }
+
+        // Authorized account
+        if (loginScreen) loginScreen.style.display = "none";
+
+        setCloudStatus("connected", "Firebase connected");
+
+        cloudReady = true;
+
+        // Attach Firebase listener only once
+        if (cloudListenerAttached) return;
+        cloudListenerAttached = true;
+
+        cloudDb.ref(FIREBASE_PATH).on(
+          "value",
+          (snapshot) => {
+            if (applyingCloud) return;
+
+            if (!snapshot.exists()) {
+              cloudSave();
+              return;
+            }
+
+            const remote = snapshot.val() || {};
+
+            applyingCloud = true;
+
+            try {
+              state.data = {
+                buy: asArray(remote.buy),
+                sell: asArray(remote.sell),
+              };
+
+              state.transactions = remote.transactionsByDate
+                ? flattenTransactionsByDate(remote.transactionsByDate)
+                : asArray(remote.transactions);
+
+              localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify({
+                  ...state.data,
+                  transactions: state.transactions,
+                }),
+              );
+
+              if (!$("workspace").hidden) renderProducts();
+
+              renderDailyTotals();
+
+              setCloudStatus("connected", "Firebase synced");
+            } finally {
+              applyingCloud = false;
+            }
+
+            // Migrate old transaction format
+            if (!remote.transactionsByDate && remote.transactions) {
+              cloudSave();
+            }
+          },
+          (error) => {
+            console.error("Firebase listener error:", error);
+            setCloudStatus("error", "Firebase read blocked");
+
+            showToast(
+              "Firebase could not read data. Check Realtime Database rules.",
+            );
+          },
+        );
+      });
     } catch (error) {
       console.error("Firebase connection error:", error);
+
       cloudReady = false;
-      const code = error && error.code ? error.code : "unknown-error";
-      const messages = {
-        "auth/operation-not-allowed":
-          "Enable Anonymous Authentication in Firebase Console → Authentication → Sign-in method.",
-        "auth/unauthorized-domain":
-          "Add this website domain in Authentication → Settings → Authorized domains. For local testing, use localhost.",
-        "auth/invalid-api-key":
-          "The apiKey in js/firebase-config.js is incorrect. Copy the Web App apiKey from Project settings.",
-        "auth/network-request-failed":
-          "Firebase could not be reached. Check your internet connection, browser extensions, VPN or firewall.",
-        "auth/app-not-authorized":
-          "Check that apiKey, projectId, authDomain and appId all belong to the same Firebase Web App.",
-        "auth/too-many-requests":
-          "Firebase temporarily blocked sign-in attempts. Wait before trying again.",
-        "auth/invalid-credential":
-          "The Firebase Web App configuration or authentication request is invalid. Recheck the Web App config.",
-      };
-      const detail =
-        messages[code] ||
-        (error && error.message) ||
-        "Check the browser console for the full Firebase error.";
-      setCloudStatus("error", `Sign-in failed: ${code}`);
-      showToast(`${code}: ${detail}`);
+
+      setCloudStatus(
+        "error",
+        `Sign-in failed: ${error.code || "unknown-error"}`,
+      );
+
+      showToast(error.message || "Firebase connection failed.");
     }
   }
 
