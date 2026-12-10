@@ -538,7 +538,7 @@
           <tr><td>Product</td><td class="value"><b>${escapeHtml(bill.product)}</b></td></tr>
           <tr><td>Rate / kg</td><td class="value">${money(bill.rate)}</td></tr>
           <tr><td>Weight / details</td><td class="value">${escapeHtml(bill.detail)}</td></tr>
-          <tr><td>Total weight</td><td class="value">${bill.weight.toLocaleString("en-IN", { maximumFractionDigits: 2 })} kg</td></tr>
+          <tr><td>Total weight</td><td class="value">${bill.weight.toLocaleString("en-IN", { maximumFractionDigits: 10 })} kg</td></tr>
           <tr><td>Product amount</td><td class="value">${money(bill.subtotal)}</td></tr>
           <tr><td>Worker (${bill.bags} × ${money(bill.workerPerBag)})</td><td class="value">${bill.mode === "buy" ? "− " : "+ "}${money(bill.workerCost)}</td></tr>
         </table>
@@ -837,8 +837,8 @@
         `<div class="calc-title">Purchase breakdown</div>
         <div class="calc-line"><span>Full bags</span><strong>${qty.bags} × ${bagWeight.toLocaleString("en-IN")} kg</strong></div>
         <div class="calc-line"><span>Extra loose weight</span><strong>${qty.looseKg.toLocaleString("en-IN")} kg</strong></div>
-        <div class="calc-line"><span>Total weight</span><strong>${totalWeight.toLocaleString("en-IN", { maximumFractionDigits: 2 })} kg</strong></div>
-        <div class="calc-line"><span>Product cost (${totalWeight.toLocaleString("en-IN", { maximumFractionDigits: 2 })} kg × ${money(rate)})</span><strong>${money(productCost)}</strong></div>
+        <div class="calc-line"><span>Total weight</span><strong>${totalWeight.toLocaleString("en-IN", { maximumFractionDigits: 10 })} kg</strong></div>
+        <div class="calc-line"><span>Product cost (${totalWeight.toLocaleString("en-IN", { maximumFractionDigits: 10 })} kg × ${money(rate)})</span><strong>${money(productCost)}</strong></div>
         <div class="calc-line"><span>Worker (${qty.bags} bags × ${money(worker)})</span><strong>${money(workerCost)}</strong></div>
         <div class="calc-line total"><span>Total buying cost</span><strong>${money(total)}</strong></div>`;
     } else {
