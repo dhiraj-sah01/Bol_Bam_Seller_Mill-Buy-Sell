@@ -656,7 +656,9 @@
     state.selectedIcon = p ? p.icon || "🌾" : "🌾";
     renderIconPicker();
     showOverlay("productOverlay");
-    setTimeout(() => $("productName").focus(), 100);
+    if (window.innerWidth > 768) {
+      setTimeout(() => $("productName").focus(), 100);
+    }
   }
   function saveProduct(event) {
     event.preventDefault();
