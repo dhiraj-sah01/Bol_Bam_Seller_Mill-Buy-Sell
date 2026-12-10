@@ -1225,7 +1225,7 @@ button {
   .top-btn {
     padding: 8px 9px;
     font-size: 11px;
-    display: none;
+    /* display: none; */
   }
   .report-btn span {
     display: none;
