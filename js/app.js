@@ -49,7 +49,7 @@
     );
   }
 
-  const ALLOWED_EMAILS = ["owner@example.com", "worker@example.com"];
+  const ALLOWED_EMAILS = ["dhirajshah553072@gmail.com", "dipaksah9804840123@gmail.com"];
 
   async function connectFirebase() {
     const required = [
