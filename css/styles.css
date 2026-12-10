@@ -277,7 +277,7 @@ button {
   color: var(--orange-dark);
 }
 .mode-pill.sell {
-    background: var(--green-soft);
+  background: var(--green-soft);
   color: var(--green);
 }
 .workspace-actions {
@@ -303,7 +303,7 @@ button {
 }
 .btn-primary.sell {
   background: var(--green);
-  
+
   color: white;
 }
 .btn-primary:hover {
@@ -426,7 +426,6 @@ button {
 .product-rate strong {
   font-size: 16px;
   color: var(--orange-dark);
-  
 }
 .sell-mode .product-rate strong {
   color: var(--green);
@@ -1159,9 +1158,42 @@ button {
   display: none !important;
 }
 
-
-
 @media (max-width: 700px) {
+  html,
+  body {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    overflow-x: hidden;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  .app,
+  .main-content,
+  main {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .main-content {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    max-width: 100%;
+  }
+
+  img,
+  table {
+    max-width: 100%;
+  }
+
   .topbar {
     padding: 10px 14px;
     gap: 9px;
