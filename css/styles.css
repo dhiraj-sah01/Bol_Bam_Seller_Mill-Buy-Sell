@@ -1129,6 +1129,7 @@ button {
   border-radius: 12px;
   padding: 10px 13px;
   color: white;
+  cursor: pointer;
 }
 .home-total small {
   font-size: 10px;
@@ -1175,9 +1176,9 @@ button {
   .top-actions {
     gap: 6px;
   }
-  .cloud-status {
+  /* .cloud-status {
     display: none;
-  }
+  } */
   .nav-totals {
     gap: 5px;
     padding: 4px 6px;
@@ -1192,6 +1193,7 @@ button {
   .top-btn {
     padding: 8px 9px;
     font-size: 11px;
+    display: none;
   }
   .report-btn span {
     display: none;

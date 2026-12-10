@@ -81,13 +81,13 @@
             <div class="choice-arrow">↗</div>
           </button>
         </div>
-        <div class="home-totals">
-          <div class="home-total buy-total">
-            <small>Today spent · Buy</small
+        <div class="home-totals" >
+          <div class="home-total buy-total" onclick="state.homeTotalsVisible = !state.homeTotalsVisible">
+            <small>Total Spent Till Date</small
             ><strong id="homeDailyBuy">••••</strong>
           </div>
-          <div class="home-total sell-total">
-            <small>Today earned · Sell</small
+          <div class="home-total sell-total" onclick="state.homeTotalsVisible = !state.homeTotalsVisible">
+            <small>Total Earned Till Date</small
             ><strong id="homeDailySell">••••</strong>
           </div>
           <button class="btn btn-soft" id="homePrintDayBtn" type="button">

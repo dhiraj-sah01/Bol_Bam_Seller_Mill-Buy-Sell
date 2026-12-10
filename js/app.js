@@ -22,6 +22,33 @@
     return [];
   }
 
+  function groupTransactionsByDate(transactions) {
+    const grouped = {};
+
+    transactions.forEach((bill) => {
+      const day = bill.day;
+      if (!day) return;
+
+      if (!grouped[day]) grouped[day] = {};
+
+      const id =
+        bill.billNumber ||
+        `BBM-${String(bill.createdAt || Date.now()).replace(/[^0-9]/g, "")}`;
+
+      grouped[day][id] = bill;
+    });
+
+    return grouped;
+  }
+
+  function flattenTransactionsByDate(data) {
+    if (!data || typeof data !== "object") return [];
+
+    return Object.values(data).flatMap((dayTransactions) =>
+      asArray(dayTransactions),
+    );
+  }
+
   async function connectFirebase() {
     const required = [
       "apiKey",
@@ -66,13 +93,19 @@
             return;
           }
           const remote = snapshot.val() || {};
+
           applyingCloud = true;
           try {
             state.data = {
               buy: asArray(remote.buy),
               sell: asArray(remote.sell),
             };
-            state.transactions = asArray(remote.transactions);
+
+            // Read the new date-wise structure.
+            // Fall back to the old array for existing data.
+            state.transactions = remote.transactionsByDate
+              ? flattenTransactionsByDate(remote.transactionsByDate)
+              : asArray(remote.transactions);
             localStorage.setItem(
               STORAGE_KEY,
               JSON.stringify({
@@ -85,6 +118,10 @@
             setCloudStatus("connected", "Firebase synced");
           } finally {
             applyingCloud = false;
+          }
+          // Automatically migrate old transactions to the new structure.
+          if (!remote.transactionsByDate && remote.transactions) {
+            cloudSave();
           }
         },
         (error) => {
@@ -134,7 +171,10 @@
     const payload = {
       buy: state.data.buy,
       sell: state.data.sell,
-      transactions: state.transactions,
+
+      // Transactions separated by date
+      transactionsByDate: groupTransactionsByDate(state.transactions),
+
       updatedAt: new Date().toISOString(),
     };
     cloudDb
@@ -181,6 +221,7 @@
     data: { buy: [], sell: [] },
     transactions: [],
     totalsVisible: false,
+    homeTotalsVisible: false,
     editingId: null,
     selectedIcon: "🌾",
     calcProductId: null,
@@ -238,26 +279,42 @@
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
+
   function renderDailyTotals() {
-    const rows = state.transactions.filter((t) => t.day === todayKey());
-    const buy = rows
-      .filter((t) => t.mode === "buy")
-      .reduce((a, t) => a + t.total, 0);
-    const sell = rows
-      .filter((t) => t.mode === "sell")
-      .reduce((a, t) => a + t.total, 0);
-    const buyText = state.totalsVisible ? money(buy) : "••••";
-    const sellText = state.totalsVisible ? money(sell) : "••••";
-    $("navDailyBuy").textContent = buyText;
-    $("navDailySell").textContent = sellText;
-    $("homeDailyBuy").textContent = buyText;
-    $("homeDailySell").textContent = sellText;
+    const todayRows = state.transactions.filter((t) => t.day === todayKey());
+
+    const calculate = (rows, mode) =>
+      rows
+        .filter((t) => t.mode === mode)
+        .reduce((a, t) => a + number(t.total), 0);
+
+    // Navbar: today's totals
+    const todayBuy = calculate(todayRows, "buy");
+    const todaySell = calculate(todayRows, "sell");
+
+    $("navDailyBuy").textContent = state.totalsVisible
+      ? money(todayBuy)
+      : "••••";
+
+    $("navDailySell").textContent = state.totalsVisible
+      ? money(todaySell)
+      : "••••";
+
+    // Home: till-date totals
+    const totalBuy = calculate(state.transactions, "buy");
+    const totalSell = calculate(state.transactions, "sell");
+
+    $("homeDailyBuy").textContent = state.homeTotalsVisible
+      ? money(totalBuy)
+      : "••••";
+
+    $("homeDailySell").textContent = state.homeTotalsVisible
+      ? money(totalSell)
+      : "••••";
+
     $("toggleTotals").textContent = state.totalsVisible ? "🙈" : "👁️";
-    $("toggleTotals").setAttribute(
-      "aria-label",
-      state.totalsVisible ? "Hide daily totals" : "Show daily totals",
-    );
   }
+
   function openReportDialog() {
     const today = todayKey();
     $("reportFrom").value = today;
@@ -313,7 +370,7 @@
         workerPerBag: worker,
         workerCost: bags * worker,
         subtotal: weight * rate,
-        total: weight * rate + bags * worker,
+        total: weight * rate - bags * worker,
         detail: `${bags} bags + ${q.looseKg} kg loose · ${bw} kg/bag`,
       };
     }
@@ -381,6 +438,10 @@
   }
   function printBill() {
     const bill = currentBill();
+    const printTotal =
+      bill.mode === "buy"
+        ? bill.subtotal - bill.workerCost
+        : bill.subtotal + bill.workerCost;
     if (!bill || !(bill.weight > 0)) {
       showToast("Enter weight or bags before printing.");
       return;
@@ -415,9 +476,9 @@
           <tr><td>Weight / details</td><td class="value">${escapeHtml(bill.detail)}</td></tr>
           <tr><td>Total weight</td><td class="value">${bill.weight.toLocaleString("en-IN", { maximumFractionDigits: 2 })} kg</td></tr>
           <tr><td>Product amount</td><td class="value">${money(bill.subtotal)}</td></tr>
-          <tr><td>Worker (${bill.bags} × ${money(bill.workerPerBag)})</td><td class="value">${money(bill.workerCost)}</td></tr>
+          <tr><td>Worker (${bill.bags} × ${money(bill.workerPerBag)})</td><td class="value">${bill.mode === "buy" ? "− " : "+ "}${money(bill.workerCost)}</td></tr>
         </table>
-        <div class="bill-total"><span>${bill.mode === "buy" ? "TOTAL PURCHASE COST" : "TOTAL TO COLLECT"}</span><strong>${money(bill.total)}</strong></div>
+        <div class="bill-total"><span>${bill.mode === "buy" ? "TOTAL PURCHASE COST" : "TOTAL TO COLLECT"}</span><strong>${money(printTotal)}</strong></div>
         <div class="bill-foot">Copy: ${copy === 1 ? "Customer / Supplier" : "Mill Record"} · Thank you.</div>
       </section>`,
       )
@@ -818,6 +879,16 @@
     if (e.target.closest("#toggleTotals")) {
       state.totalsVisible = !state.totalsVisible;
       renderDailyTotals();
+      return;
+    }
+
+    if (
+      e.target.closest("#homeDailyBuy") ||
+      e.target.closest("#homeDailySell")
+    ) {
+      state.homeTotalsVisible = !state.homeTotalsVisible;
+      renderDailyTotals();
+      return;
     }
     if (
       e.target.closest("#printDayBtn") ||
