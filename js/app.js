@@ -198,6 +198,9 @@
   }
 
   const STORAGE_KEY = "bolBamMill_v1";
+  let currentView = "home";
+  let activeHistoryOverlay = null;
+  let handlingPopState = false;
   const icons = [
     "🌾",
     "🍚",
@@ -527,18 +530,42 @@
     state.toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
   }
   function showOverlay(id) {
+    if (!activeHistoryOverlay) {
+      history.pushState(
+        { bbm: true, view: currentView, overlay: id },
+        "",
+        location.href,
+      );
+      activeHistoryOverlay = id;
+    }
+
     $(id).classList.add("show");
     document.body.style.overflow = "hidden";
   }
   function closeOverlay(id) {
     $(id).classList.remove("show");
+
+    if (activeHistoryOverlay === id) {
+      activeHistoryOverlay = null;
+
+      if (!handlingPopState) {
+        history.back();
+      }
+    }
+
     if (
       !$("productOverlay").classList.contains("show") &&
       !$("calcOverlay").classList.contains("show")
-    )
+    ) {
       document.body.style.overflow = "";
+    }
   }
   function setMode(mode) {
+    if (currentView === "home" && !handlingPopState) {
+      history.pushState({ bbm: true, view: "workspace" }, "", location.href);
+    }
+
+    currentView = "workspace";
     state.mode = mode;
     $("home").hidden = true;
     $("workspace").hidden = false;
@@ -563,8 +590,14 @@
   function goHome() {
     closeOverlay("productOverlay");
     closeOverlay("calcOverlay");
+
+    currentView = "home";
+
     $("workspace").hidden = true;
     $("home").hidden = false;
+
+    history.replaceState({ bbm: true, view: "home" }, "", location.href);
+
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function renderProducts() {
@@ -921,6 +954,33 @@
   });
   $("calcOverlay").addEventListener("click", (event) => {
     if (event.target === $("calcOverlay")) closeOverlay("calcOverlay");
+  });
+  // Handle browser and Android mobile Back button
+  history.replaceState({ bbm: true, view: "home" }, "", location.href);
+
+  window.addEventListener("popstate", (event) => {
+    handlingPopState = true;
+
+    // Back from an open form or calculator
+    if (activeHistoryOverlay) {
+      const overlay = activeHistoryOverlay;
+      activeHistoryOverlay = null;
+      closeOverlay(overlay);
+    }
+
+    // Back from Buy/Sell to Home
+    if (event.state?.bbm && event.state.view === "workspace") {
+      currentView = "workspace";
+      $("home").hidden = true;
+      $("workspace").hidden = false;
+    } else {
+      currentView = "home";
+      $("workspace").hidden = true;
+      $("home").hidden = false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    handlingPopState = false;
   });
   load();
   renderDailyTotals();
